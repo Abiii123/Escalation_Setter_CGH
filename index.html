@@ -1,0 +1,1791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SLA Escalation Setter</title>
+  <meta name="description" content="Automate and validate hotel service SLA progressive escalations. Convert spreadsheets into structured JSON configs.">
+  
+  <!-- Diagnostic Script for Browser Errors -->
+  <script>
+    window.onerror = function(message, source, lineno, colno, error) {
+      const errDiv = document.createElement('div');
+      errDiv.id = 'js-runtime-error-banner';
+      errDiv.style.position = 'fixed';
+      errDiv.style.top = '0';
+      errDiv.style.left = '0';
+      errDiv.style.right = '0';
+      errDiv.style.background = '#ef4444';
+      errDiv.style.color = '#ffffff';
+      errDiv.style.padding = '20px';
+      errDiv.style.zIndex = '999999';
+      errDiv.style.fontFamily = 'monospace';
+      errDiv.style.fontSize = '13px';
+      errDiv.style.lineHeight = '1.6';
+      errDiv.style.boxShadow = '0 10px 30px rgba(0,0,0,0.5)';
+      errDiv.style.whiteSpace = 'pre-wrap';
+      errDiv.innerHTML = `
+        <div style="max-width: 1200px; margin: 0 auto;">
+          <h3 style="margin-top: 0; font-size: 16px; font-weight: bold; text-transform: uppercase;">⚠️ Critical Runtime Javascript Error</h3>
+          <p style="margin: 10px 0;"><strong>Error Message:</strong> ${message}</p>
+          <p style="margin: 5px 0;"><strong>Source:</strong> ${source} (Line ${lineno}:${colno})</p>
+          ${error && error.stack ? `<details style="margin-top: 10px; cursor: pointer;"><summary style="font-weight: bold;">View Stack Trace</summary><pre style="background: rgba(0,0,0,0.2); padding: 10px; border-radius: 4px; margin-top: 5px; max-height: 200px; overflow-y: auto;">${error.stack}</pre></details>` : ''}
+          <div style="margin-top: 15px;">
+            <button onclick="localStorage.clear(); location.reload();" style="background: #ffffff; color: #ef4444; border: none; padding: 8px 16px; font-weight: bold; border-radius: 4px; cursor: pointer;">Reset Local Cache & Reload</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(errDiv);
+      return false;
+    };
+  </script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Outfit', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            darkbg: '#030712',
+            glass: 'rgba(15, 23, 42, 0.65)',
+            glassCard: 'rgba(30, 41, 59, 0.35)',
+            glassBorder: 'rgba(51, 65, 85, 0.4)',
+            tealHighlight: '#2dd4bf',
+            indigoHighlight: '#818cf8',
+            emeraldHighlight: '#34d399',
+            roseHighlight: '#f87171',
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- Custom Styles -->
+  <style>
+    body {
+      font-family: 'Outfit', 'Inter', sans-serif;
+      background: radial-gradient(circle at 80% 20%, rgba(99, 102, 241, 0.12), transparent 45%),
+                  radial-gradient(circle at 15% 85%, rgba(45, 212, 191, 0.12), transparent 45%),
+                  #030712;
+      background-attachment: fixed;
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+    
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.7);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(51, 65, 85, 0.5);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+    }
+    
+    .glass-card {
+      background: rgba(30, 41, 59, 0.35);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(51, 65, 85, 0.3);
+    }
+    
+    .glass-input {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(71, 85, 105, 0.5);
+      color: #f8fafc;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .glass-input:focus {
+      border-color: #2dd4bf;
+      box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.2);
+      outline: none;
+    }
+
+    .glass-input:disabled {
+      background: rgba(15, 23, 42, 0.4);
+      color: #94a3b8;
+      border-color: rgba(51, 65, 85, 0.25);
+      cursor: not-allowed;
+    }
+
+    /* Sliders styling */
+    .slider-input {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(51, 65, 85, 0.6);
+      outline: none;
+      transition: background 0.3s;
+    }
+
+    .slider-input::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #2dd4bf;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(45, 212, 191, 0.6);
+      transition: transform 0.15s ease, background-color 0.15s;
+    }
+
+    .slider-input::-webkit-slider-thumb:hover {
+      transform: scale(1.25);
+      background: #34d399;
+    }
+    
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.2);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.4);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(45, 212, 191, 0.6);
+    }
+  </style>
+
+  <!-- Stable CDNJS Libraries -->
+  <!-- React & ReactDOM (cdnjs) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" crossorigin="anonymous"></script>
+  
+  <!-- Babel Standalone (cdnjs) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.22.17/babel.min.js" crossorigin="anonymous"></script>
+  
+  <!-- SheetJS for Excel Reading -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
+
+  <!-- Monaco Editor loader.js (Monaco's own AMD Loader, safer than general requirejs) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.39.0/min/vs/loader.js" crossorigin="anonymous"></script>
+  <script>
+    if (typeof require !== 'undefined') {
+      require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.39.0/min/vs' } });
+    }
+  </script>
+</head>
+<body class="p-4 md:p-6 lg:p-8 min-h-screen">
+
+  <div id="root">
+    <!-- Beautiful UI Loader -->
+    <div class="flex items-center justify-center min-h-[85vh]">
+      <div class="flex flex-col items-center gap-5">
+        <div class="relative w-16 h-16">
+          <div class="absolute inset-0 border-4 border-teal-500/10 rounded-full"></div>
+          <div class="absolute inset-0 border-4 border-t-teal-400 rounded-full animate-spin"></div>
+        </div>
+        <div class="text-center space-y-1">
+          <p class="text-slate-200 font-semibold tracking-wide text-sm font-sans">Initializing SLA Escalation Setter...</p>
+          <p class="text-slate-500 text-xs">Loading external engines & styles</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- React Application -->
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // --- Inline SVG Icons ---
+    const IconLock = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+    );
+    const IconSettings = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+    );
+    const IconUnlock = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path></svg>
+    );
+    const IconUpload = () => (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"></path></svg>
+    );
+    const IconDownload = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="7 10 12 15 17 10"></polyline>
+        <line x1="12" y1="15" x2="12" y2="3"></line>
+      </svg>
+    );
+    const IconSparkles = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.3-6.3l-.7.7M6.7 17.3l-.7.7m12.6 0l-.7-.7M6.7 6.7l-.7-.7M10 8.5L8.5 10 10 11.5 11.5 10z"></path></svg>
+    );
+    const IconCheck = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+    );
+    const IconAlert = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+    );
+    const IconTrash = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+    );
+    const IconSave = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+    );
+    const IconFolder = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+    );
+    const IconInfo = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+    );
+    const IconCopy = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+    );
+    const IconPlay = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+    );
+    const IconRefresh = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+    );
+
+    // --- Deterministic ObjectId Generator ---
+    const generateObjectId = (dept, sla, type) => {
+      const rawStr = `${dept}_${sla}_${type}`;
+      let hash = 0;
+      for (let i = 0; i < rawStr.length; i++) {
+        hash = rawStr.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      let hex = '';
+      for (let i = 0; i < 12; i++) {
+        const val = (hash >> (i * 2)) & 0xFF;
+        hex += val.toString(16).padStart(2, '0');
+      }
+      return hex.padEnd(24, '0').slice(0, 24);
+    };
+
+    // --- Department Name Sanitizer ---
+    const sanitizeDept = (deptStr) => {
+      if (!deptStr) return '';
+      let cleaned = deptStr.replace(/[\u200b-\u200d\uFEFF\u2060\u00a0]/g, '');
+      cleaned = cleaned.trim().toUpperCase()
+        .replace(/&/g, 'AND')
+        .replace(/[^A-Z0-9_]/g, '_')
+        .replace(/__+/g, '_')
+        .replace(/^_+|_+$/g, '');
+      
+      if (cleaned === 'FNB_PROD' || cleaned === 'F_AND_B_PRODUCTION' || cleaned === 'F_B_PRODUCTION' || cleaned === 'FNB_PRODUCTION') {
+        return 'FNB_PRODUCTION';
+      }
+      if (cleaned === 'HOUSE_KEEPING') {
+        return 'HOUSEKEEPING';
+      }
+      return cleaned;
+    };
+
+    // --- Demo Dataset ---
+    const demoServices = [
+      { department: 'HOUSEKEEPING', service: 'Room Cleaning Service', sla: 30 },
+      { department: 'HOUSEKEEPING', service: 'Replenish Toilet Tissue Roll', sla: 20 },
+      { department: 'HOUSEKEEPING', service: 'Bath Towels / Hand Towels Delivery', sla: 20 },
+      { department: 'ENGINEERING', service: 'Air Conditioning Leakage', sla: 45 },
+      { department: 'ENGINEERING', service: 'Geyser Repair Request', sla: 60 },
+      { department: 'ENGINEERING', service: 'Light Bulb Replacement', sla: 15 },
+      { department: 'FNB_PRODUCTION', service: 'Dessert Pastry Delay', sla: 30 },
+      { department: 'FNB_PRODUCTION', service: 'Special Anniversary Cake Prep', sla: 90 }
+    ];
+
+    // --- Monaco Editor React Component ---
+    const MonacoEditor = ({ value, onChange }) => {
+      const containerRef = useRef(null);
+      const editorRef = useRef(null);
+
+      useEffect(() => {
+        let editor;
+        if (typeof require !== 'undefined') {
+          require(['vs/editor/editor.main'], function () {
+            if (!containerRef.current) return;
+            
+            monaco.editor.defineTheme('glass-dark', {
+              base: 'vs-dark',
+              inherit: true,
+              rules: [
+                { token: 'string', foreground: '2dd4bf' },
+                { token: 'number', foreground: 'fb7185' },
+                { token: 'keyword', foreground: '818cf8' },
+                { token: 'key', foreground: 'a7f3d0' }
+              ],
+              colors: {
+                'editor.background': '#0f172a80',
+                'editor.lineHighlightBackground': '#1e293b60',
+                'editorLineNumber.foreground': '#475569',
+                'editorLineNumber.activeForeground': '#2dd4bf',
+              }
+            });
+
+            editor = monaco.editor.create(containerRef.current, {
+              value: value,
+              language: 'json',
+              theme: 'glass-dark',
+              minimap: { enabled: false },
+              automaticLayout: true,
+              fontSize: 13,
+              fontFamily: 'Consolas, Monaco, monospace',
+              lineNumbers: 'on',
+              scrollbar: {
+                vertical: 'visible',
+                horizontal: 'visible',
+              }
+            });
+            
+            editorRef.current = editor;
+
+            editor.onDidChangeModelContent(() => {
+              if (onChange) {
+                onChange(editor.getValue());
+              }
+            });
+          });
+        }
+
+        return () => {
+          if (editorRef.current) {
+            editorRef.current.dispose();
+          }
+        };
+      }, []);
+
+      useEffect(() => {
+        if (editorRef.current && value !== editorRef.current.getValue()) {
+          editorRef.current.setValue(value);
+        }
+      }, [value]);
+
+      return (
+        <div ref={containerRef} className="w-full h-[450px] rounded-lg border border-slate-700/50 overflow-hidden" />
+      );
+    };
+
+    // --- Validation Rules Engine ---
+    const validateEscalations = (jsonString, config, multipliers, enabledLevels) => {
+      const results = {
+        isValid: true,
+        checks: [
+          { id: 'json_parse', name: 'Valid JSON Object & Root Schema', status: 'pending', desc: 'Output is valid JSON matching root keys' },
+          { id: 'required_fields', name: 'Required Escalation Fields', status: 'pending', desc: 'Each escalation contains all required schema keys' },
+          { id: 'legacy_cleanliness', name: 'No Legacy Fields', status: 'pending', desc: 'Checks that deprecated legacy fields are excluded' },
+          { id: 'hidden_characters', name: 'No Invisible Unicode Characters', status: 'pending', desc: 'Zero-width spaces and non-breaking spaces checked' },
+          { id: 'message_format', name: 'Strict SLA Message Formats', status: 'pending', desc: 'SLA templates match levels strictly' },
+          { id: 'fnb_routing', name: 'F&B Production Primary Routing', status: 'pending', desc: 'F&B Level 1 routes to FNB Prod Primary User ID' },
+          { id: 'cro_routing', name: 'Quaternary/Quinary CRO Routing', status: 'pending', desc: 'Levels 4 and 5 target User with CRO/New CRO IDs' },
+          { id: 'id_verification', name: 'Deterministic ObjectIds', status: 'pending', desc: '24-character hexadecimal IDs generated deterministically' },
+          { id: 'interval_validation', name: 'Interval Order & Calculations', status: 'pending', desc: 'Sequential calculation checks with ceiling rules' }
+        ],
+        errors: []
+      };
+
+      const levels = enabledLevels || { primary: true, secondary: true, tertiary: true, quaternary: true, quinary: true };
+      const expectedTypes = [];
+      if (levels.primary) expectedTypes.push('primary_escalation');
+      if (levels.secondary) expectedTypes.push('secondary_escalation');
+      if (levels.tertiary) expectedTypes.push('tertiary_escalation');
+      if (levels.quaternary) expectedTypes.push('quaternary_escalation');
+      if (levels.quinary) expectedTypes.push('quinary_escalation');
+
+      if (expectedTypes.length === 0) {
+        results.isValid = false;
+        results.errors.push("At least one escalation level must be enabled in the configuration.");
+      }
+
+      if (!jsonString || jsonString.trim() === '') {
+        results.isValid = false;
+        results.checks.forEach(c => c.status = 'failed');
+        results.errors.push("Workspace is empty. Generate a config first.");
+        return results;
+      }
+
+      const hiddenCharRegex = /[\u200b-\u200d\uFEFF\u2060\u00a0]/;
+      if (hiddenCharRegex.test(jsonString)) {
+        results.checks.find(c => c.id === 'hidden_characters').status = 'failed';
+        results.errors.push("Hidden Characters: Found forbidden invisible unicode characters or non-breaking spaces.");
+      } else {
+        results.checks.find(c => c.id === 'hidden_characters').status = 'passed';
+      }
+
+      let data;
+      try {
+        data = JSON.parse(jsonString);
+        if (typeof data !== 'object' || data === null) {
+          throw new Error("Root element must be a JSON object.");
+        }
+        if (!Array.isArray(data.escalations)) {
+          throw new Error("Missing 'escalations' array at root.");
+        }
+        if (typeof data.companyId !== 'string' || data.companyId !== config.companyId) {
+          throw new Error(`Root 'companyId' must be string and match current configuration: "${config.companyId}"`);
+        }
+        if (typeof data.siteId !== 'string' || data.siteId !== config.siteId) {
+          throw new Error(`Root 'siteId' must be string and match current configuration: "${config.siteId}"`);
+        }
+        results.checks.find(c => c.id === 'json_parse').status = 'passed';
+      } catch (err) {
+        results.checks.find(c => c.id === 'json_parse').status = 'failed';
+        results.errors.push(`JSON Root Schema Error: ${err.message}`);
+        results.isValid = false;
+        results.checks.forEach(c => {
+          if (c.status === 'pending') c.status = 'failed';
+        });
+        return results;
+      }
+
+      const escalations = data.escalations;
+      if (escalations.length === 0) {
+        if (expectedTypes.length > 0) {
+          results.checks.forEach(c => {
+            if (c.status === 'pending') c.status = 'failed';
+          });
+          results.errors.push("No escalation configurations in array.");
+          results.isValid = false;
+          return results;
+        } else {
+          // If no levels are expected and we have an empty array, it might be logically valid,
+          // but we already added an error for expectedTypes.length === 0.
+        }
+      }
+
+      let hasRequiredFields = true;
+      let hasLegacyFields = false;
+      let messageFormatOk = true;
+      let fnbRoutingOk = true;
+      let croRoutingOk = true;
+      let idsOk = true;
+      let intervalsOk = true;
+
+      const sequenceGroups = {};
+
+      escalations.forEach((esc, idx) => {
+        const rowId = `Escalation Index [${idx}]`;
+        
+        const required = ['id', 'message', 'identifier', 'interval', 'action', 'type', 'services', 'target', 'to'];
+        const missing = required.filter(f => !(f in esc));
+        if (missing.length > 0) {
+          hasRequiredFields = false;
+          results.errors.push(`${rowId}: Missing required field(s): ${missing.join(', ')}`);
+        }
+
+        const legacy = ['wo-not-accepted', 'wo-accepted-not-started', 'self_escalation'];
+        legacy.forEach(l => {
+          if (l in esc) {
+            hasLegacyFields = true;
+            results.errors.push(`${rowId}: Contains deprecated legacy field "${l}".`);
+          }
+        });
+
+        const { id, message, type, target, to, interval, services, action } = esc;
+
+        let baseSla = 0;
+        let deptName = '';
+        if (message) {
+          const match = message.match(/^SLA (\d+) MIN - ([A-Z0-9_]+)(\sCRO)?$/);
+          if (match) {
+            baseSla = parseInt(match[1], 10);
+            deptName = match[2];
+          }
+        }
+
+        if (message) {
+          if (type === 'quinary_escalation') {
+            if (!/^SLA \d+ MIN - [A-Z0-9_]+\sCRO$/.test(message)) {
+              messageFormatOk = false;
+              results.errors.push(`${rowId}: Quinary level message "${message}" must match regulatory template containing trailing space and "CRO".`);
+            }
+          } else {
+            if (!/^SLA \d+ MIN - [A-Z0-9_]+$/.test(message)) {
+              messageFormatOk = false;
+              results.errors.push(`${rowId}: Level 1-4 message "${message}" does not match strictly capitalized format SLA XX MIN - DEPT.`);
+            }
+          }
+        } else {
+          messageFormatOk = false;
+        }
+
+        if (deptName === 'FNB_PRODUCTION' && type === 'primary_escalation') {
+          if (target !== 'USER' || to !== config.fnbProdPrimaryUserId) {
+            fnbRoutingOk = false;
+            results.errors.push(`${rowId}: FNB Production primary escalation must target "USER" and route to "${config.fnbProdPrimaryUserId}".`);
+          }
+        }
+
+        if (type === 'quaternary_escalation') {
+          if (target !== 'USER' || to !== config.croUserId || action !== 'notification,EMAIL') {
+            croRoutingOk = false;
+            results.errors.push(`${rowId}: Quaternary escalation (Level 4) must target "USER", route to CRO User ID (${config.croUserId}), and have action "notification,EMAIL".`);
+          }
+        }
+        if (type === 'quinary_escalation') {
+          if (target !== 'USER' || to !== config.newCroUserId || action !== 'notification,EMAIL') {
+            croRoutingOk = false;
+            results.errors.push(`${rowId}: Quinary escalation (Level 5) must target "USER", route to New CRO User ID (${config.newCroUserId}), and have action "notification,EMAIL".`);
+          }
+        }
+
+        if (deptName && baseSla && type && id) {
+          const expectedId = generateObjectId(deptName, baseSla, type);
+          if (id !== expectedId) {
+            idsOk = false;
+            results.errors.push(`${rowId} (${deptName}_${baseSla}): ID "${id}" doesn't match deterministically calculated hash: "${expectedId}".`);
+          }
+        } else {
+          idsOk = false;
+        }
+
+        if (deptName && baseSla) {
+          const key = `${deptName}_${baseSla}`;
+          if (!sequenceGroups[key]) sequenceGroups[key] = [];
+          sequenceGroups[key].push({ type, interval: parseInt(interval, 10), baseSla });
+        }
+      });
+
+      Object.keys(sequenceGroups).forEach(key => {
+        const list = sequenceGroups[key];
+        const order = [
+          'primary_escalation',
+          'secondary_escalation',
+          'tertiary_escalation',
+          'quaternary_escalation',
+          'quinary_escalation'
+        ];
+        
+        list.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
+        
+        const presentTypes = list.map(item => item.type);
+        const missingTypes = expectedTypes.filter(t => !presentTypes.includes(t));
+        const extraTypes = presentTypes.filter(t => !expectedTypes.includes(t));
+
+        if (missingTypes.length > 0 || extraTypes.length > 0) {
+          intervalsOk = false;
+          if (missingTypes.length > 0) {
+            results.errors.push(`Escalation Group "${key}" is missing expected level(s): ${missingTypes.join(', ')}.`);
+          }
+          if (extraTypes.length > 0) {
+            results.errors.push(`Escalation Group "${key}" contains unexpected disabled level(s): ${extraTypes.join(', ')}.`);
+          }
+        }
+
+        let lastInterval = 0;
+        let lastType = null;
+        list.forEach((level) => {
+          if (isNaN(level.interval)) {
+            intervalsOk = false;
+            return;
+          }
+
+          if (level.interval <= level.baseSla) {
+            intervalsOk = false;
+            results.errors.push(`Escalation Group "${key}": Interval ${level.interval} must be strictly greater than base SLA ${level.baseSla}.`);
+          }
+
+          const isSameType = (level.type === lastType);
+          if (isSameType ? (level.interval < lastInterval) : (level.interval <= lastInterval)) {
+            intervalsOk = false;
+            results.errors.push(`Escalation Group "${key}": Progressive intervals must increase sequentially. Found error at ${level.type} (${level.interval} vs previous ${lastInterval}).`);
+          }
+          lastInterval = level.interval;
+          lastType = level.type;
+
+          let mult = 1.0;
+          if (level.type === 'primary_escalation') mult = multipliers.primary;
+          else if (level.type === 'secondary_escalation') mult = multipliers.secondary;
+          else if (level.type === 'tertiary_escalation') mult = multipliers.tertiary;
+          else if (level.type === 'quaternary_escalation') mult = multipliers.quaternary;
+          else if (level.type === 'quinary_escalation') mult = multipliers.quinary;
+
+          const expectedCeil = Math.ceil(level.baseSla * mult);
+          if (level.interval !== expectedCeil) {
+            intervalsOk = false;
+            results.errors.push(`Escalation Group "${key}" (${level.type}): Interval calculation is ${level.interval} instead of ceiling logic ${expectedCeil} (SLA: ${level.baseSla} * Multiplier: ${mult}).`);
+          }
+        });
+      });
+
+      results.checks.find(c => c.id === 'required_fields').status = hasRequiredFields ? 'passed' : 'failed';
+      results.checks.find(c => c.id === 'legacy_cleanliness').status = !hasLegacyFields ? 'passed' : 'failed';
+      results.checks.find(c => c.id === 'message_format').status = messageFormatOk ? 'passed' : 'failed';
+      results.checks.find(c => c.id === 'fnb_routing').status = fnbRoutingOk ? 'passed' : 'failed';
+      results.checks.find(c => c.id === 'cro_routing').status = croRoutingOk ? 'passed' : 'failed';
+      results.checks.find(c => c.id === 'id_verification').status = idsOk ? 'passed' : 'failed';
+      results.checks.find(c => c.id === 'interval_validation').status = intervalsOk ? 'passed' : 'failed';
+
+      if (results.checks.some(c => c.status === 'failed') || expectedTypes.length === 0) {
+        results.isValid = false;
+      }
+
+      return results;
+    };
+
+    // --- Main App Component ---
+    function App() {
+      // Configuration States (with safe try-catch & defaults fallback mapping)
+      const [config, setConfig] = useState(() => {
+        const defaults = {
+          companyId: '66fa6fd6b0db6056b32c0447',
+          siteId: '6847b8d2b0db601cb66275cf',
+          croUserId: '68e7d9c5b0db6051c6ae764c',
+          newCroUserId: '68e7d9c5b0db6051c6ae764e',
+          fnbProdPrimaryUserId: '68e7d9c5b0db6051c6ae764f'
+        };
+        try {
+          const saved = localStorage.getItem('sla_esc_config');
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            return { ...defaults, ...parsed };
+          }
+        } catch(e) {}
+        return defaults;
+      });
+
+      const [multipliers, setMultipliers] = useState(() => {
+        const defaults = {
+          primary: 1.25,
+          secondary: 1.50,
+          tertiary: 2.00,
+          quaternary: 2.50,
+          quinary: 3.00
+        };
+        try {
+          const saved = localStorage.getItem('sla_esc_multipliers');
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            const sanitized = {};
+            Object.keys(defaults).forEach(k => {
+              sanitized[k] = parsed[k] !== undefined ? parseFloat(parsed[k]) : defaults[k];
+              if (isNaN(sanitized[k])) sanitized[k] = defaults[k];
+            });
+            return sanitized;
+          }
+        } catch(e) {}
+        return defaults;
+      });
+
+      const [enabledLevels, setEnabledLevels] = useState(() => {
+        const defaults = {
+          primary: true,
+          secondary: true,
+          tertiary: true,
+          quaternary: true,
+          quinary: true
+        };
+        try {
+          const saved = localStorage.getItem('sla_esc_enabled_levels');
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            return { ...defaults, ...parsed };
+          }
+        } catch(e) {}
+        return defaults;
+      });
+
+      const [isConfigLocked, setIsConfigLocked] = useState(true);
+      const [services, setServices] = useState([]);
+      const [fileName, setFileName] = useState('');
+      const [searchQuery, setSearchQuery] = useState('');
+      const [selectedTab, setSelectedTab] = useState('matrix'); // matrix, services, workspace, library
+      const [outputJson, setOutputJson] = useState('');
+      const [validationResults, setValidationResults] = useState(null);
+      
+      const [library, setLibrary] = useState(() => {
+        try {
+          const saved = localStorage.getItem('sla_esc_library');
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed)) return parsed;
+          }
+        } catch(e) {}
+        return [];
+      });
+      
+      const [saveName, setSaveName] = useState('');
+      const [copyFeedback, setCopyFeedback] = useState(false);
+      const [dragActive, setDragActive] = useState(false);
+
+      // Save configurations safely
+      useEffect(() => {
+        try {
+          localStorage.setItem('sla_esc_config', JSON.stringify(config));
+        } catch(e) {}
+      }, [config]);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem('sla_esc_multipliers', JSON.stringify(multipliers));
+        } catch(e) {}
+      }, [multipliers]);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem('sla_esc_enabled_levels', JSON.stringify(enabledLevels));
+        } catch(e) {}
+      }, [enabledLevels]);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem('sla_esc_library', JSON.stringify(library));
+        } catch(e) {}
+      }, [library]);
+
+      // Automated Real-Time Validation Hook
+      useEffect(() => {
+        if (outputJson && outputJson.trim() !== '') {
+          const res = validateEscalations(outputJson, config, multipliers, enabledLevels);
+          setValidationResults(res);
+        } else {
+          setValidationResults(null);
+        }
+      }, [outputJson, config, multipliers, enabledLevels]);
+
+      const handleEditorChange = (newVal) => {
+        setOutputJson(newVal);
+      };
+
+      const handleGenerateConfig = () => {
+        if (services.length === 0) {
+          alert("Please upload an Excel sheet or load the Demo Dataset first!");
+          return;
+        }
+
+        const groups = {};
+        services.forEach(item => {
+          const key = `${item.department}_${item.sla}`;
+          if (!groups[key]) {
+            groups[key] = {
+              department: item.department,
+              sla: item.sla,
+              services: []
+            };
+          }
+          if (!groups[key].services.includes(item.service)) {
+            groups[key].services.push(item.service);
+          }
+        });
+
+        const escalationsArray = [];
+
+        Object.values(groups).forEach(group => {
+          const { department, sla, services: serviceNames } = group;
+
+          if (enabledLevels.primary) {
+            let primaryTo = `${department}_SUPERVISOR`;
+            let primaryTarget = 'POSITION';
+            if (department === 'FNB_PRODUCTION') {
+              primaryTo = config.fnbProdPrimaryUserId;
+              primaryTarget = 'USER';
+            }
+
+            escalationsArray.push({
+              id: generateObjectId(department, sla, 'primary_escalation'),
+              message: `SLA ${sla} MIN - ${department}`,
+              identifier: 'wo-not-close',
+              target: primaryTarget,
+              to: primaryTo,
+              interval: Math.ceil(sla * multipliers.primary).toString(),
+              action: 'notification',
+              type: 'primary_escalation',
+              services: serviceNames
+            });
+          }
+
+          if (enabledLevels.secondary) {
+            let secondaryTo = `${department}_MANAGER`;
+            if (department === 'FNB_PRODUCTION') {
+              secondaryTo = 'EXECUTIVE_CHEF';
+            }
+            escalationsArray.push({
+              id: generateObjectId(department, sla, 'secondary_escalation'),
+              message: `SLA ${sla} MIN - ${department}`,
+              identifier: 'wo-not-close',
+              target: 'POSITION',
+              to: secondaryTo,
+              interval: Math.ceil(sla * multipliers.secondary).toString(),
+              action: 'notification',
+              type: 'secondary_escalation',
+              services: serviceNames
+            });
+          }
+
+          if (enabledLevels.tertiary) {
+            escalationsArray.push({
+              id: generateObjectId(department, sla, 'tertiary_escalation'),
+              message: `SLA ${sla} MIN - ${department}`,
+              identifier: 'wo-not-close',
+              target: 'POSITION',
+              to: 'GENERAL_MANAGER',
+              interval: Math.ceil(sla * multipliers.tertiary).toString(),
+              action: 'notification,EMAIL',
+              type: 'tertiary_escalation',
+              services: serviceNames
+            });
+            escalationsArray.push({
+              id: generateObjectId(department, sla, 'tertiary_escalation'),
+              message: `SLA ${sla} MIN - ${department}`,
+              identifier: 'wo-not-close',
+              target: 'POSITION',
+              to: 'ASST_GENERAL_MANAGER',
+              interval: Math.ceil(sla * multipliers.tertiary).toString(),
+              action: 'notification',
+              type: 'tertiary_escalation',
+              services: serviceNames
+            });
+          }
+
+          if (enabledLevels.quaternary) {
+            escalationsArray.push({
+              id: generateObjectId(department, sla, 'quaternary_escalation'),
+              message: `SLA ${sla} MIN - ${department}`,
+              identifier: 'wo-not-close',
+              target: 'USER',
+              to: config.croUserId,
+              interval: Math.ceil(sla * multipliers.quaternary).toString(),
+              action: 'notification,EMAIL',
+              type: 'quaternary_escalation',
+              services: serviceNames
+            });
+          }
+
+          if (enabledLevels.quinary) {
+            escalationsArray.push({
+              id: generateObjectId(department, sla, 'quinary_escalation'),
+              message: `SLA ${sla} MIN - ${department} CRO`,
+              identifier: 'wo-not-close',
+              target: 'USER',
+              to: config.newCroUserId,
+              interval: Math.ceil(sla * multipliers.quinary).toString(),
+              action: 'notification,EMAIL',
+              type: 'quinary_escalation',
+              services: serviceNames
+            });
+          }
+        });
+
+        const finalConfig = {
+          escalations: escalationsArray,
+          companyId: config.companyId,
+          siteId: config.siteId,
+          notification: "",
+          sms: "",
+          sla: ""
+        };
+
+        const jsonString = JSON.stringify(finalConfig, null, 2);
+        setOutputJson(jsonString);
+        setSelectedTab('workspace');
+      };
+
+      const processExcel = (file) => {
+        setFileName(file.name);
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const sheet = workbook.Sheets[workbook.SheetNames[0]];
+            const jsonRows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+            
+            if (jsonRows.length === 0) {
+              alert("Excel file is empty");
+              return;
+            }
+
+            const headers = jsonRows[0].map(h => String(h).trim().toLowerCase());
+            const serviceIdx = headers.findIndex(h => h.includes('service'));
+            const deptIdx = headers.findIndex(h => h.includes('department') || h.includes('dept'));
+            const slaIdx = headers.findIndex(h => h.includes('sla'));
+
+            if (serviceIdx === -1 || deptIdx === -1 || slaIdx === -1) {
+              alert("Error: Missing columns. Sheet must contain: 'Service(s)', 'Department'/'Dept', and 'SLA'");
+              return;
+            }
+
+            const parsed = [];
+            for (let i = 1; i < jsonRows.length; i++) {
+              const row = jsonRows[i];
+              if (!row || row.length === 0) continue;
+
+              const serviceVal = row[serviceIdx];
+              const deptVal = row[deptIdx];
+              const slaVal = row[slaIdx];
+
+              if (serviceVal === undefined || deptVal === undefined || slaVal === undefined) continue;
+
+              const cleanService = String(serviceVal).replace(/[\u200b-\u200d\uFEFF\u2060\u00a0]/g, '').trim().replace(/\s+/g, ' ');
+              const cleanDept = sanitizeDept(String(deptVal));
+              const cleanSla = parseInt(String(slaVal).replace(/[^0-9]/g, ''), 10);
+
+              if (!cleanService || !cleanDept || isNaN(cleanSla)) continue;
+
+              parsed.push({
+                service: cleanService,
+                department: cleanDept,
+                sla: cleanSla
+              });
+            }
+
+            if (parsed.length === 0) {
+              alert("No valid service records were parsed. Ensure SLAs are numbers and departments are valid.");
+            } else {
+              setServices(parsed);
+              setSelectedTab('services');
+            }
+          } catch (err) {
+            alert("Error parsing file: " + err.message);
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      };
+
+      const handleFileUpload = (e) => {
+        if (e.target.files && e.target.files[0]) {
+          processExcel(e.target.files[0]);
+        }
+      };
+
+      const handleDrag = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.type === "dragenter" || e.type === "dragover") {
+          setDragActive(true);
+        } else if (e.type === "dragleave") {
+          setDragActive(false);
+        }
+      };
+
+      const handleDrop = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setDragActive(false);
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          processExcel(e.dataTransfer.files[0]);
+        }
+      };
+
+      const loadDemo = () => {
+        setServices(demoServices);
+        setFileName('demo_hotel_services.xlsx');
+        setSelectedTab('services');
+      };
+
+      const handleReset = () => {
+        setServices([]);
+        setFileName('');
+        setOutputJson('');
+        setValidationResults(null);
+      };
+
+      const handleSaveToLibrary = () => {
+        if (!saveName.trim()) {
+          alert("Please enter a workspace name");
+          return;
+        }
+        if (services.length === 0) {
+          alert("No service dataset exists to save");
+          return;
+        }
+
+        const newItem = {
+          id: Date.now(),
+          name: saveName.trim(),
+          timestamp: Date.now(),
+          config: { ...config },
+          multipliers: { ...multipliers },
+          enabledLevels: { ...enabledLevels },
+          services: [...services],
+          fileName: fileName,
+          outputJson: outputJson
+        };
+
+        setLibrary([newItem, ...library]);
+        setSaveName('');
+        alert(`Successfully saved "${newItem.name}" to library.`);
+      };
+
+      const handleLoadLibraryItem = (item) => {
+        setConfig(item.config);
+        setMultipliers(item.multipliers);
+        setEnabledLevels(item.enabledLevels || { primary: true, secondary: true, tertiary: true, quaternary: true, quinary: true });
+        setServices(item.services);
+        setFileName(item.fileName || 'Loaded Config');
+        setOutputJson(item.outputJson || '');
+        setSelectedTab('workspace');
+        alert(`Configuration "${item.name}" loaded into workspace.`);
+      };
+
+      const handleDeleteLibraryItem = (id) => {
+        if (confirm("Are you sure you want to delete this saved config?")) {
+          setLibrary(library.filter(x => x.id !== id));
+        }
+      };
+
+      const copyToClipboard = () => {
+        navigator.clipboard.writeText(outputJson).then(() => {
+          setCopyFeedback(true);
+          setTimeout(() => setCopyFeedback(false), 2000);
+        });
+      };
+
+      const downloadJsonFile = () => {
+        if (!outputJson) return;
+        const filename = `${config.siteId || 'SITE_ID'}_Services.json`;
+        const blob = new Blob([outputJson], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      };
+
+      const baseSlas = [5, 10, 15, 20, 25, 30, 45, 60, 90, 120];
+
+      return (
+        <div className="max-w-7xl mx-auto space-y-6 pb-12">
+          
+          {/* Header Banner */}
+          <header className="glass-panel rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border-slate-800">
+            <div>
+              <div className="flex items-center gap-3">
+                <span className="p-2.5 bg-teal-500/10 text-teal-400 rounded-xl border border-teal-500/20 shadow-[0_0_15px_rgba(45,212,191,0.2)]">
+                  <IconSettings />
+                </span>
+                <div>
+                  <h1 className="text-2xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-teal-400 via-emerald-400 to-indigo-400 font-sans">
+                    SLA Escalation Setter
+                  </h1>
+                  <p className="text-slate-400 text-xs md:text-sm mt-0.5">
+                    Automate and map progressive escalation chains for hotel operation SLAs.
+                  </p>
+                </div>
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-3">
+              <button 
+                onClick={loadDemo}
+                className="px-4 py-2 text-sm font-medium glass-card hover:bg-slate-800 text-teal-400 border-teal-500/30 rounded-xl flex items-center gap-2 transition-all"
+              >
+                <IconSparkles />
+                <span>Demo Dataset</span>
+              </button>
+              
+              {fileName && (
+                <button
+                  onClick={handleReset}
+                  className="px-4 py-2 text-sm font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500/20 rounded-xl flex items-center gap-2 transition-all"
+                >
+                  <IconTrash />
+                  <span>Reset</span>
+                </button>
+              )}
+            </div>
+          </header>
+
+          {/* System Configuration Panel */}
+          <section className="glass-panel rounded-2xl p-5 border-slate-800">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">System Identifiers & Routing Targets</h2>
+                <div className="group relative">
+                  <span className="text-slate-500 hover:text-slate-400 cursor-help"><IconInfo /></span>
+                  <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 w-72 p-2 bg-slate-950/95 border border-slate-800 text-[11px] text-slate-400 rounded-lg opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 shadow-xl">
+                    Configure base IDs required by the SLA schema. Click "Unlock Configurations" to edit these target IDs.
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsConfigLocked(!isConfigLocked)}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-all ${
+                  isConfigLocked 
+                  ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 hover:bg-indigo-500/20' 
+                  : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shadow-[0_0_10px_rgba(52,211,153,0.1)]'
+                }`}
+              >
+                {isConfigLocked ? <IconLock /> : <IconUnlock />}
+                <span>{isConfigLocked ? 'Unlock Config' : 'Lock Config'}</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-400 mb-1.5 uppercase tracking-wide">Company ID</label>
+                <input
+                  type="text"
+                  disabled={isConfigLocked}
+                  value={config.companyId}
+                  onChange={(e) => setConfig({ ...config, companyId: e.target.value })}
+                  className="w-full text-xs p-2.5 rounded-lg glass-input font-mono"
+                  placeholder="24-char hex company ID"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-400 mb-1.5 uppercase tracking-wide">Site ID</label>
+                <input
+                  type="text"
+                  disabled={isConfigLocked}
+                  value={config.siteId}
+                  onChange={(e) => setConfig({ ...config, siteId: e.target.value })}
+                  className="w-full text-xs p-2.5 rounded-lg glass-input font-mono"
+                  placeholder="24-char hex site ID"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-400 mb-1.5 uppercase tracking-wide">CRO User ID (L4)</label>
+                <input
+                  type="text"
+                  disabled={isConfigLocked}
+                  value={config.croUserId}
+                  onChange={(e) => setConfig({ ...config, croUserId: e.target.value })}
+                  className="w-full text-xs p-2.5 rounded-lg glass-input font-mono"
+                  placeholder="24-char hex CRO user ID"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-400 mb-1.5 uppercase tracking-wide">New CRO User ID (L5)</label>
+                <input
+                  type="text"
+                  disabled={isConfigLocked}
+                  value={config.newCroUserId}
+                  onChange={(e) => setConfig({ ...config, newCroUserId: e.target.value })}
+                  className="w-full text-xs p-2.5 rounded-lg glass-input font-mono"
+                  placeholder="24-char hex New CRO user ID"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-400 mb-1.5 uppercase tracking-wide">F&B Primary User ID (L1)</label>
+                <input
+                  type="text"
+                  disabled={isConfigLocked}
+                  value={config.fnbProdPrimaryUserId}
+                  onChange={(e) => setConfig({ ...config, fnbProdPrimaryUserId: e.target.value })}
+                  className="w-full text-xs p-2.5 rounded-lg glass-input font-mono"
+                  placeholder="24-char hex F&B Primary User ID"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Main Grid Layout */}
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            
+            {/* Left Controls Column (1 Span) */}
+            <div className="lg:col-span-1 space-y-6">
+              
+              {/* Spreadsheet Parser Block */}
+              <div className="glass-panel rounded-2xl p-5 border-slate-800">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 mb-3.5">Excel Sheet Ingestion</h3>
+                
+                <div 
+                  onDragEnter={handleDrag}
+                  onDragOver={handleDrag}
+                  onDragLeave={handleDrag}
+                  onDrop={handleDrop}
+                  className={`border-2 border-dashed rounded-xl p-5 text-center transition-all ${
+                    dragActive 
+                    ? 'border-teal-400 bg-teal-500/5' 
+                    : fileName 
+                      ? 'border-emerald-500/30 bg-emerald-500/5' 
+                      : 'border-slate-700/60 hover:border-slate-600 bg-slate-900/35'
+                  }`}
+                >
+                  <input
+                    type="file"
+                    id="excel-upload"
+                    accept=".xlsx, .xls"
+                    onChange={handleFileUpload}
+                    className="hidden"
+                  />
+                  
+                  <label htmlFor="excel-upload" className="cursor-pointer flex flex-col items-center gap-3">
+                    <span className={`p-2 rounded-lg ${fileName ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-800 text-slate-400'}`}>
+                      <IconUpload />
+                    </span>
+                    
+                    {fileName ? (
+                      <div className="space-y-1">
+                        <p className="text-xs font-semibold text-slate-200 truncate max-w-[180px]">{fileName}</p>
+                        <p className="text-[10px] text-emerald-400 font-medium">{services.length} records parsed</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-1">
+                        <p className="text-xs font-semibold text-slate-300">Drag & drop sheet here</p>
+                        <p className="text-[10px] text-slate-500">or click to browse local files</p>
+                      </div>
+                    )}
+                  </label>
+                </div>
+              </div>
+
+              {/* Progressive SLA Multiplier Sliders */}
+              <div className="glass-panel rounded-2xl p-5 border-slate-800 space-y-5">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">Multiplier Ratios</h3>
+                  <button 
+                    onClick={() => {
+                      setMultipliers({ primary: 1.25, secondary: 1.5, tertiary: 2.0, quaternary: 2.5, quinary: 3.0 });
+                      setEnabledLevels({ primary: true, secondary: true, tertiary: true, quaternary: true, quinary: true });
+                    }}
+                    className="text-[10px] font-semibold text-teal-400 hover:text-teal-300 flex items-center gap-1 transition-colors"
+                  >
+                    <IconRefresh /> Reset Defaults
+                  </button>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <div className="flex justify-between items-center text-xs font-semibold mb-1.5">
+                      <label className="flex items-center gap-2 text-slate-400 hover:text-slate-300 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={enabledLevels.primary}
+                          onChange={(e) => setEnabledLevels({ ...enabledLevels, primary: e.target.checked })}
+                          className="w-3.5 h-3.5 rounded border-slate-700 bg-slate-950 text-teal-500 focus:ring-teal-500/30 focus:ring-offset-0 focus:ring-2 cursor-pointer"
+                        />
+                        <span>Level 1: Supervisor</span>
+                      </label>
+                      <span className={`font-mono text-xs transition-colors ${enabledLevels.primary ? 'text-teal-400' : 'text-slate-600'}`}>
+                        {enabledLevels.primary ? `${multipliers.primary.toFixed(2)}x (+${Math.round((multipliers.primary - 1) * 100)}%)` : 'Disabled'}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min="1.0"
+                      max="4.0"
+                      step="0.05"
+                      disabled={!enabledLevels.primary}
+                      value={multipliers.primary}
+                      onChange={(e) => setMultipliers({ ...multipliers, primary: parseFloat(e.target.value) })}
+                      className={`slider-input transition-opacity duration-200 ${enabledLevels.primary ? 'opacity-100' : 'opacity-30'}`}
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between items-center text-xs font-semibold mb-1.5">
+                      <label className="flex items-center gap-2 text-slate-400 hover:text-slate-300 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={enabledLevels.secondary}
+                          onChange={(e) => setEnabledLevels({ ...enabledLevels, secondary: e.target.checked })}
+                          className="w-3.5 h-3.5 rounded border-slate-700 bg-slate-950 text-teal-500 focus:ring-teal-500/30 focus:ring-offset-0 focus:ring-2 cursor-pointer"
+                        />
+                        <span>Level 2: Manager / HOD</span>
+                      </label>
+                      <span className={`font-mono text-xs transition-colors ${enabledLevels.secondary ? 'text-teal-400' : 'text-slate-600'}`}>
+                        {enabledLevels.secondary ? `${multipliers.secondary.toFixed(2)}x (+${Math.round((multipliers.secondary - 1) * 100)}%)` : 'Disabled'}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min="1.0"
+                      max="4.0"
+                      step="0.05"
+                      disabled={!enabledLevels.secondary}
+                      value={multipliers.secondary}
+                      onChange={(e) => setMultipliers({ ...multipliers, secondary: parseFloat(e.target.value) })}
+                      className={`slider-input transition-opacity duration-200 ${enabledLevels.secondary ? 'opacity-100' : 'opacity-30'}`}
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between items-center text-xs font-semibold mb-1.5">
+                      <label className="flex items-center gap-2 text-slate-400 hover:text-slate-300 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={enabledLevels.tertiary}
+                          onChange={(e) => setEnabledLevels({ ...enabledLevels, tertiary: e.target.checked })}
+                          className="w-3.5 h-3.5 rounded border-slate-700 bg-slate-950 text-teal-500 focus:ring-teal-500/30 focus:ring-offset-0 focus:ring-2 cursor-pointer"
+                        />
+                        <span>Level 3: General Manager</span>
+                      </label>
+                      <span className={`font-mono text-xs transition-colors ${enabledLevels.tertiary ? 'text-teal-400' : 'text-slate-600'}`}>
+                        {enabledLevels.tertiary ? `${multipliers.tertiary.toFixed(2)}x (+${Math.round((multipliers.tertiary - 1) * 100)}%)` : 'Disabled'}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min="1.0"
+                      max="4.0"
+                      step="0.05"
+                      disabled={!enabledLevels.tertiary}
+                      value={multipliers.tertiary}
+                      onChange={(e) => setMultipliers({ ...multipliers, tertiary: parseFloat(e.target.value) })}
+                      className={`slider-input transition-opacity duration-200 ${enabledLevels.tertiary ? 'opacity-100' : 'opacity-30'}`}
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between items-center text-xs font-semibold mb-1.5">
+                      <label className="flex items-center gap-2 text-slate-400 hover:text-slate-300 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={enabledLevels.quaternary}
+                          onChange={(e) => setEnabledLevels({ ...enabledLevels, quaternary: e.target.checked })}
+                          className="w-3.5 h-3.5 rounded border-slate-700 bg-slate-950 text-teal-500 focus:ring-teal-500/30 focus:ring-offset-0 focus:ring-2 cursor-pointer"
+                        />
+                        <span>Level 4: Cluster / CRO</span>
+                      </label>
+                      <span className={`font-mono text-xs transition-colors ${enabledLevels.quaternary ? 'text-teal-400' : 'text-slate-600'}`}>
+                        {enabledLevels.quaternary ? `${multipliers.quaternary.toFixed(2)}x (+${Math.round((multipliers.quaternary - 1) * 100)}%)` : 'Disabled'}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min="1.0"
+                      max="4.0"
+                      step="0.05"
+                      disabled={!enabledLevels.quaternary}
+                      value={multipliers.quaternary}
+                      onChange={(e) => setMultipliers({ ...multipliers, quaternary: parseFloat(e.target.value) })}
+                      className={`slider-input transition-opacity duration-200 ${enabledLevels.quaternary ? 'opacity-100' : 'opacity-30'}`}
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between items-center text-xs font-semibold mb-1.5">
+                      <label className="flex items-center gap-2 text-slate-400 hover:text-slate-300 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={enabledLevels.quinary}
+                          onChange={(e) => setEnabledLevels({ ...enabledLevels, quinary: e.target.checked })}
+                          className="w-3.5 h-3.5 rounded border-slate-700 bg-slate-950 text-teal-500 focus:ring-teal-500/30 focus:ring-offset-0 focus:ring-2 cursor-pointer"
+                        />
+                        <span>Level 5: Executive CRO</span>
+                      </label>
+                      <span className={`font-mono text-xs transition-colors ${enabledLevels.quinary ? 'text-teal-400' : 'text-slate-600'}`}>
+                        {enabledLevels.quinary ? `${multipliers.quinary.toFixed(2)}x (+${Math.round((multipliers.quinary - 1) * 100)}%)` : 'Disabled'}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min="1.0"
+                      max="4.0"
+                      step="0.05"
+                      disabled={!enabledLevels.quinary}
+                      value={multipliers.quinary}
+                      onChange={(e) => setMultipliers({ ...multipliers, quinary: parseFloat(e.target.value) })}
+                      className={`slider-input transition-opacity duration-200 ${enabledLevels.quinary ? 'opacity-100' : 'opacity-30'}`}
+                    />
+                  </div>
+                </div>
+
+                <button
+                  onClick={handleGenerateConfig}
+                  className="w-full mt-2 py-3 bg-gradient-to-r from-teal-500 to-indigo-500 hover:from-teal-400 hover:to-indigo-400 text-slate-950 font-bold rounded-xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(45,212,191,0.25)] hover:shadow-[0_0_25px_rgba(45,212,191,0.4)] transition-all transform hover:-translate-y-0.5 active:translate-y-0"
+                >
+                  <IconPlay />
+                  <span>Generate Config</span>
+                </button>
+              </div>
+
+            </div>
+
+            {/* Right Display Area Column (3 Spans) */}
+            <div className="lg:col-span-3 space-y-6">
+              
+              {/* Tab Navigation Menu */}
+              <div className="flex border-b border-slate-800">
+                <button
+                  onClick={() => setSelectedTab('matrix')}
+                  className={`pb-3.5 px-4 text-xs font-semibold uppercase tracking-wider border-b-2 transition-all flex items-center gap-2 ${
+                    selectedTab === 'matrix' 
+                    ? 'border-teal-400 text-teal-400' 
+                    : 'border-transparent text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <IconInfo />
+                  <span>SLA Matrix Timeline</span>
+                </button>
+                
+                <button
+                  onClick={() => setSelectedTab('services')}
+                  className={`pb-3.5 px-4 text-xs font-semibold uppercase tracking-wider border-b-2 transition-all flex items-center gap-2 ${
+                    selectedTab === 'services' 
+                    ? 'border-teal-400 text-teal-400' 
+                    : 'border-transparent text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <IconUpload />
+                  <span>Parsed Services ({services.length})</span>
+                </button>
+
+                <button
+                  onClick={() => setSelectedTab('workspace')}
+                  className={`pb-3.5 px-4 text-xs font-semibold uppercase tracking-wider border-b-2 transition-all flex items-center gap-2 ${
+                    selectedTab === 'workspace' 
+                    ? 'border-teal-400 text-teal-400' 
+                    : 'border-transparent text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <IconSettings />
+                  <span>Workspace Editor</span>
+                </button>
+
+                <button
+                  onClick={() => setSelectedTab('library')}
+                  className={`pb-3.5 px-4 text-xs font-semibold uppercase tracking-wider border-b-2 transition-all flex items-center gap-2 ${
+                    selectedTab === 'library' 
+                    ? 'border-teal-400 text-teal-400' 
+                    : 'border-transparent text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <IconFolder />
+                  <span>Saved Library ({library.length})</span>
+                </button>
+              </div>
+
+              {/* Tab Contents */}
+              
+              {/* TAB 1: SLA Matrix Timeline */}
+              {selectedTab === 'matrix' && (
+                <div className="glass-panel rounded-2xl p-6 border-slate-800 space-y-4">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-slate-800 pb-3.5 gap-2">
+                    <div>
+                      <h3 className="font-bold text-base text-slate-200">SLA Progressive Calculation Matrix</h3>
+                      <p className="text-slate-400 text-xs mt-0.5">Visually verify timed escalation triggers using current slider configurations.</p>
+                    </div>
+                    <div className="bg-slate-900/60 px-3 py-1.5 rounded-lg border border-slate-800 text-[10px] font-mono text-slate-400">
+                      Ceiling logic applied: Math.ceil(SLA * Mult)
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-slate-800 text-slate-400">
+                          <th className="py-3 px-4 uppercase tracking-wider font-semibold">Base SLA</th>
+                          <th className={`py-3 px-4 uppercase tracking-wider font-semibold transition-colors duration-200 ${enabledLevels.primary ? 'text-teal-400' : 'text-slate-600'}`}>
+                            L1 Primary {enabledLevels.primary ? `(${Math.round((multipliers.primary - 1) * 100)}%)` : '(Disabled)'}
+                          </th>
+                          <th className={`py-3 px-4 uppercase tracking-wider font-semibold transition-colors duration-200 ${enabledLevels.secondary ? 'text-indigo-400' : 'text-slate-600'}`}>
+                            L2 Secondary {enabledLevels.secondary ? `(${Math.round((multipliers.secondary - 1) * 100)}%)` : '(Disabled)'}
+                          </th>
+                          <th className={`py-3 px-4 uppercase tracking-wider font-semibold transition-colors duration-200 ${enabledLevels.tertiary ? 'text-emerald-400' : 'text-slate-600'}`}>
+                            L3 Tertiary {enabledLevels.tertiary ? `(${Math.round((multipliers.tertiary - 1) * 100)}%)` : '(Disabled)'}
+                          </th>
+                          <th className={`py-3 px-4 uppercase tracking-wider font-semibold transition-colors duration-200 ${enabledLevels.quaternary ? 'text-amber-400' : 'text-slate-600'}`}>
+                            L4 Quaternary {enabledLevels.quaternary ? `(${Math.round((multipliers.quaternary - 1) * 100)}%)` : '(Disabled)'}
+                          </th>
+                          <th className={`py-3 px-4 uppercase tracking-wider font-semibold transition-colors duration-200 ${enabledLevels.quinary ? 'text-rose-400' : 'text-slate-600'}`}>
+                            L5 Quinary {enabledLevels.quinary ? `(${Math.round((multipliers.quinary - 1) * 100)}%)` : '(Disabled)'}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {baseSlas.map((base, idx) => (
+                          <tr key={idx} className="border-b border-slate-800/40 hover:bg-slate-800/10 font-mono">
+                            <td className="py-3.5 px-4 font-semibold text-slate-300">{base} mins</td>
+                            <td className={`py-3.5 px-4 transition-colors duration-200 ${enabledLevels.primary ? 'text-teal-400' : 'text-slate-600'}`}>
+                              {enabledLevels.primary ? `${Math.ceil(base * multipliers.primary)} mins` : '—'}
+                            </td>
+                            <td className={`py-3.5 px-4 transition-colors duration-200 ${enabledLevels.secondary ? 'text-indigo-400' : 'text-slate-600'}`}>
+                              {enabledLevels.secondary ? `${Math.ceil(base * multipliers.secondary)} mins` : '—'}
+                            </td>
+                            <td className={`py-3.5 px-4 transition-colors duration-200 ${enabledLevels.tertiary ? 'text-emerald-400' : 'text-slate-600'}`}>
+                              {enabledLevels.tertiary ? `${Math.ceil(base * multipliers.tertiary)} mins` : '—'}
+                            </td>
+                            <td className={`py-3.5 px-4 transition-colors duration-200 ${enabledLevels.quaternary ? 'text-amber-400' : 'text-slate-600'}`}>
+                              {enabledLevels.quaternary ? `${Math.ceil(base * multipliers.quaternary)} mins` : '—'}
+                            </td>
+                            <td className={`py-3.5 px-4 transition-colors duration-200 ${enabledLevels.quinary ? 'text-rose-400' : 'text-slate-600'}`}>
+                              {enabledLevels.quinary ? `${Math.ceil(base * multipliers.quinary)} mins` : '—'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 2: Parsed Services */}
+              {selectedTab === 'services' && (
+                <div className="glass-panel rounded-2xl p-6 border-slate-800 space-y-4">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-slate-800 pb-3 gap-3">
+                    <div>
+                      <h3 className="font-bold text-base text-slate-200">Ingested Service Catalogs</h3>
+                      <p className="text-slate-400 text-xs mt-0.5">Parsed listing of services extracted from file or loaded via sample.</p>
+                    </div>
+                    {services.length > 0 && (
+                      <input
+                        type="text"
+                        placeholder="Search services/departments..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="px-3 py-1.5 text-xs rounded-lg glass-input w-full md:w-64"
+                      />
+                    )}
+                  </div>
+
+                  {services.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-12 text-center text-slate-500">
+                      <span className="p-4 bg-slate-800/40 rounded-full border border-slate-700/30 mb-3"><IconUpload /></span>
+                      <h4 className="text-sm font-semibold text-slate-400">No Services Found</h4>
+                      <p className="text-xs text-slate-500 max-w-sm mt-1">Upload a services list spreadsheet on the left pane or click the "Demo Dataset" button to load preconfigured mock services.</p>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto max-h-[400px] overflow-y-auto">
+                      <table className="w-full text-xs text-left border-collapse">
+                        <thead>
+                          <tr className="border-b border-slate-800 text-slate-400 sticky top-0 bg-slate-950 z-10">
+                            <th className="py-2.5 px-4 uppercase tracking-wider font-semibold">Service(s)</th>
+                            <th className="py-2.5 px-4 uppercase tracking-wider font-semibold">Normalized Department</th>
+                            <th className="py-2.5 px-4 uppercase tracking-wider font-semibold text-right">SLA (Mins)</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {services
+                            .filter(s => 
+                              s.service.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                              s.department.toLowerCase().includes(searchQuery.toLowerCase())
+                            )
+                            .map((s, idx) => (
+                              <tr key={idx} className="border-b border-slate-800/40 hover:bg-slate-800/20">
+                                <td className="py-2.5 px-4 text-slate-300 font-medium">{s.service}</td>
+                                <td className="py-2.5 px-4">
+                                  <span className={`px-2 py-0.5 rounded text-[10px] font-semibold tracking-wide ${
+                                    s.department === 'FNB_PRODUCTION' 
+                                    ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' 
+                                    : s.department === 'HOUSEKEEPING'
+                                      ? 'bg-teal-500/10 text-teal-400 border border-teal-500/20'
+                                      : 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20'
+                                  }`}>
+                                    {s.department}
+                                  </span>
+                                </td>
+                                <td className="py-2.5 px-4 text-right font-semibold text-slate-400 font-mono">{s.sla} mins</td>
+                              </tr>
+                            ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* TAB 3: Workspace Editor */}
+              {selectedTab === 'workspace' && (
+                <div className="space-y-6">
+                  
+                  {/* Editor Box */}
+                  <div className="glass-panel rounded-2xl p-5 border-slate-800 space-y-4">
+                    <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                      <div>
+                        <h3 className="font-bold text-base text-slate-200">Workspace IDE</h3>
+                        <p className="text-slate-400 text-xs mt-0.5">Live JSON escalation output configuration. Direct code updates are validated instantly.</p>
+                      </div>
+                      
+                      {outputJson && (
+                        <div className="flex items-center gap-3">
+                          <button
+                            onClick={copyToClipboard}
+                            className="px-3.5 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700/60 text-slate-300 rounded-lg flex items-center gap-1.5 transition-all"
+                          >
+                            <IconCopy />
+                            <span>{copyFeedback ? 'Copied!' : 'Copy Schema'}</span>
+                          </button>
+
+                          <button
+                            onClick={downloadJsonFile}
+                            className="px-3.5 py-1.5 text-xs font-semibold bg-teal-500 hover:bg-teal-400 text-slate-950 rounded-lg flex items-center gap-1.5 transition-all shadow-[0_0_10px_rgba(45,212,191,0.15)]"
+                          >
+                            <IconDownload />
+                            <span>Download Schema</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <MonacoEditor 
+                      value={outputJson} 
+                      onChange={handleEditorChange}
+                    />
+                  </div>
+
+                  {/* Validation Diagnostics Panel */}
+                  <div className="glass-panel rounded-2xl p-5 border-slate-800 space-y-4">
+                    <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">Live Validation Diagnostics Dashboard</h3>
+                      {validationResults && (
+                        <span className={`px-2.5 py-1 text-[10px] font-bold rounded-lg uppercase tracking-wider border shadow-sm ${
+                          validationResults.isValid 
+                          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' 
+                          : 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                        }`}>
+                          {validationResults.isValid ? 'PASSED' : 'FAILED'}
+                        </span>
+                      )}
+                    </div>
+
+                    {validationResults ? (
+                      <div className="space-y-4">
+                        <div className={`p-4 rounded-xl border flex items-start gap-3 shadow-md ${
+                          validationResults.isValid 
+                          ? 'bg-emerald-500/5 border-emerald-500/20 text-emerald-300' 
+                          : 'bg-rose-500/5 border-rose-500/20 text-rose-300'
+                        }`}>
+                          <span className={`p-1.5 rounded-lg ${validationResults.isValid ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'}`}>
+                            {validationResults.isValid ? <IconCheck /> : <IconAlert />}
+                          </span>
+                          <div>
+                            <h4 className="text-xs font-bold uppercase tracking-wider">
+                              {validationResults.isValid ? 'Validation Succeeded' : 'Validation Failed'}
+                            </h4>
+                            <p className="text-slate-400 text-xs mt-1">
+                              {validationResults.isValid 
+                                ? 'The generated configuration schema satisfies all target platform SLA rules and validations.' 
+                                : `Detected ${validationResults.errors.length} schema violations in JSON escalation structures.`}
+                            </p>
+                          </div>
+                        </div>
+
+                        {validationResults.errors.length > 0 && (
+                          <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-2 max-h-[160px] overflow-y-auto">
+                            <h5 className="text-[10px] font-bold uppercase tracking-wider text-rose-400">Error Logs:</h5>
+                            <ul className="space-y-1.5">
+                              {validationResults.errors.map((err, i) => (
+                                <li key={i} className="text-xs text-rose-300/90 font-mono flex items-start gap-1.5 leading-relaxed">
+                                  <span>•</span>
+                                  <span>{err}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                          {validationResults.checks.map((c) => (
+                            <div key={c.id} className="p-3 bg-slate-900/40 rounded-xl border border-slate-850 flex items-start gap-3.5">
+                              <span className={`p-1 rounded-full border shadow-sm ${
+                                c.status === 'passed' 
+                                ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' 
+                                : c.status === 'failed' 
+                                  ? 'bg-rose-500/10 border-rose-500/20 text-rose-400' 
+                                  : 'bg-slate-800 border-slate-700 text-slate-500'
+                              }`}>
+                                {c.status === 'passed' ? <IconCheck /> : c.status === 'failed' ? <IconAlert /> : <IconInfo />}
+                              </span>
+                              <div>
+                                <h5 className="text-xs font-bold text-slate-300">{c.name}</h5>
+                                <p className="text-[10px] text-slate-500 leading-tight mt-0.5">{c.desc}</p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center py-6 text-xs text-slate-500">
+                        No config generated yet. Upload an Excel file or click "Demo Dataset" and then "Generate Config".
+                      </div>
+                    )}
+                  </div>
+
+                </div>
+              )}
+
+              {/* TAB 4: Saved Library */}
+              {selectedTab === 'library' && (
+                <div className="glass-panel rounded-2xl p-6 border-slate-800 space-y-6">
+                  
+                  <div className="p-4 bg-slate-900/40 border border-slate-800 rounded-xl space-y-4">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300">Save Current Workspace State</h4>
+                    <div className="flex flex-col md:flex-row gap-3">
+                      <input
+                        type="text"
+                        placeholder="Configuration label (e.g. June Holiday Batch)..."
+                        value={saveName}
+                        onChange={(e) => setSaveName(e.target.value)}
+                        className="px-3.5 py-2 rounded-lg glass-input text-xs flex-1"
+                      />
+                      <button
+                        onClick={handleSaveToLibrary}
+                        className="px-4 py-2 text-xs font-bold bg-teal-500 hover:bg-teal-400 text-slate-950 rounded-lg flex items-center justify-center gap-1.5 transition-all shadow-[0_0_15px_rgba(45,212,191,0.2)]"
+                      >
+                        <IconSave />
+                        <span>Save Config</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300">Saved configurations</h4>
+                    
+                    {library.length === 0 ? (
+                      <div className="text-center py-12 text-xs text-slate-500">
+                        No items in library. Create a configuration and save it above.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {library.map((item) => (
+                          <div key={item.id} className="p-4 bg-slate-900/30 border border-slate-800/80 rounded-xl hover:border-slate-700/60 transition-all flex flex-col justify-between gap-4">
+                            <div>
+                              <div className="flex items-center justify-between">
+                                <h5 className="text-sm font-bold text-slate-200">{item.name}</h5>
+                                <span className="text-[9px] text-slate-500 font-mono">
+                                  {new Date(item.timestamp).toLocaleString()}
+                                </span>
+                              </div>
+                              <p className="text-[10px] text-slate-400 mt-2 font-mono truncate">
+                                File: {item.fileName || 'custom'}
+                              </p>
+                              <div className="flex flex-wrap gap-1.5 mt-3">
+                                <span className="text-[9px] px-1.5 py-0.5 bg-slate-800 text-slate-400 rounded">
+                                  {item.services.length} services
+                                </span>
+                                <span className="text-[9px] px-1.5 py-0.5 bg-slate-800 text-slate-400 rounded">
+                                  Site: {item.config.siteId.slice(0, 6)}...
+                                </span>
+                              </div>
+                            </div>
+                            
+                            <div className="flex gap-2 border-t border-slate-800/60 pt-3">
+                              <button
+                                onClick={() => handleLoadLibraryItem(item)}
+                                className="flex-1 py-1.5 text-[11px] font-bold text-indigo-400 hover:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/15 border border-indigo-500/20 hover:border-indigo-500/30 rounded-lg flex items-center justify-center gap-1 transition-all"
+                              >
+                                <IconFolder />
+                                <span>Load</span>
+                              </button>
+                              <button
+                                onClick={() => handleDeleteLibraryItem(item.id)}
+                                className="px-3 py-1.5 text-[11px] font-semibold text-rose-400 hover:text-rose-300 bg-rose-500/10 hover:bg-rose-500/15 border border-rose-500/20 hover:border-rose-500/30 rounded-lg flex items-center justify-center transition-all"
+                              >
+                                <IconTrash />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+            </div>
+
+          </div>
+
+        </div>
+      );
+    }
+
+    // Render App
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
